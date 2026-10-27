@@ -35,11 +35,14 @@ Description= Service manager Service
 SourcePath=/usr/bin/servicemanager
 After=binderfs.service
 Requires=binderfs.service
+StartLimitIntervalSec=120
+StartLimitBurst=60
 
 [Service]
 User=system
 Group=system
 Restart=always
+RestartSec=1
 ExecStart=/usr/bin/servicemanager
 
 [Install]
