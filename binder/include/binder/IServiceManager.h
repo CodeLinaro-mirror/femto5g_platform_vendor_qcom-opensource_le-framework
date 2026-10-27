@@ -65,6 +65,17 @@ public:
 
 sp<IServiceManager> defaultServiceManager();
 
+/**
+ * Like defaultServiceManager(), but bounds how long to wait for the
+ * servicemanager context object to become available instead of retrying
+ * forever. Returns NULL (without caching a result) if servicemanager is
+ * still unavailable after timeoutMs. Intended for callers that must not
+ * block indefinitely -- e.g. a shutdown/cleanup path racing a
+ * servicemanager restart -- where the normal defaultServiceManager()'s
+ * unbounded wait would otherwise hang the caller forever.
+ */
+sp<IServiceManager> defaultServiceManager(int timeoutMs);
+
 template<typename INTERFACE>
 status_t getService(const String16& name, sp<INTERFACE>* outService)
 {

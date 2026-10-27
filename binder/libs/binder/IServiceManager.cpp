@@ -26,6 +26,7 @@
 
 #include <private/binder/Static.h>
 
+#include <inttypes.h>
 #include <unistd.h>
 
 namespace android {
@@ -33,7 +34,7 @@ namespace android {
 sp<IServiceManager> defaultServiceManager()
 {
     if (gDefaultServiceManager != NULL) return gDefaultServiceManager;
-    
+
     {
         AutoMutex _l(gDefaultServiceManagerLock);
         while (gDefaultServiceManager == NULL) {
@@ -43,7 +44,32 @@ sp<IServiceManager> defaultServiceManager()
                 sleep(1);
         }
     }
-    
+
+    return gDefaultServiceManager;
+}
+
+sp<IServiceManager> defaultServiceManager(int timeoutMs)
+{
+    if (gDefaultServiceManager != NULL) return gDefaultServiceManager;
+
+    {
+        AutoMutex _l(gDefaultServiceManagerLock);
+        int64_t startTime = uptimeMillis();
+        while (gDefaultServiceManager == NULL) {
+            gDefaultServiceManager = interface_cast<IServiceManager>(
+                ProcessState::self()->getContextObject(NULL));
+            if (gDefaultServiceManager == NULL) {
+                if ((uptimeMillis() - startTime) >= timeoutMs) {
+                    ALOGE("defaultServiceManager(timeoutMs=%d) gave up after %" PRId64
+                          "ms; servicemanager is still unavailable",
+                          timeoutMs, uptimeMillis() - startTime);
+                    return NULL;
+                }
+                sleep(1);
+            }
+        }
+    }
+
     return gDefaultServiceManager;
 }
 
